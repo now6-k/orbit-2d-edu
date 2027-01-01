@@ -76,6 +76,7 @@ button:focus-visible, input:focus-visible {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  overflow: clip;
   user-select: none;
   -webkit-user-select: none;
   background: radial-gradient(120% 90% at 50% 0%, #0a1628 0%, #04070e 70%);
@@ -1091,6 +1092,7 @@ input[type="range"]:disabled { opacity: 0.45; cursor: not-allowed; }
   top: var(--hub-h);
   left: 0; right: 0; bottom: 0;
   overflow: hidden;
+  overflow: clip; /* 닫힌 드로어(translateX)가 가로 스크롤 영역을 만들지 않도록 */
   z-index: 1;
 }
 
@@ -1677,6 +1679,186 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
 .pwa-hint-note { margin: 0 0 14px; font-size: 11px; color: var(--dim); line-height: 1.55; }
 .pwa-hint-ok { width: 100%; height: 44px; }
 </style>
+
+<style id="v11-mobile-fix">
+/* ==========================================================================
+   v1.1.0 · 모바일 가시성 · 상단 팝업 겹침 · 기록 패널 수정
+   - 토스트/새버전 배너: 시계·버튼·교육 탭 제목을 가리지 않도록 하단 도크 위로
+   - 텔레메트리: 모바일에서는 컴팩트 HUD(고도·속도·마하)로 접혀 로켓/궤적을 가리지 않음
+   - 기록 패널: 세로 flex 레이아웃 + 스크롤 가능한 이벤트 로그
+   ========================================================================== */
+
+/* ── 토스트: 하단 도크 위 단일 알약 ── */
+#app .toasts {
+  top: auto;
+  bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  max-width: min(92vw, 520px);
+}
+.toast {
+  max-width: min(92vw, 520px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: toastUpIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.toast.out { transform: translateY(6px); }
+@keyframes toastUpIn { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* 새 버전 배너가 떠 있으면 토스트는 그 위로 */
+#app.has-update .toasts { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); }
+
+/* 교육 탭(도크 없음)에서는 화면 맨 아래로 */
+#eduView.open ~ .toasts { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+#eduView.open ~ .update-banner { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+#app.has-update #eduView.open ~ .toasts { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+
+/* 기본(데스크톱)에서는 토글/닫기 버튼 숨김 */
+.tele-toggle { display: none; }
+.panel.right .panel-close { display: none; }
+
+@media (max-width: 780px) {
+  :root { --hub-h: 46px; }
+  .hub-tabs { padding: 0 6px; }
+  .hub-tabs::after {
+    content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 16px;
+    background: linear-gradient(90deg, rgba(7, 13, 25, 0), #070d19 85%);
+    pointer-events: none;
+  }
+  .hub-tab { height: 34px; padding: 0 10px; font-size: 12px; }
+  .hub-tab.active { box-shadow: 0 0 0 1px rgba(76, 201, 240, 0.25) inset; }
+
+  /* 상단 바 */
+  .topbar { height: 54px; padding: 0 8px; gap: 4px; }
+  .clock { font-size: 13px; }
+  .phase-chip { font-size: 10px; padding: 1px 8px; }
+  .pill-btn { height: 34px; padding: 0 7px; font-size: 11.5px; }
+  .pill-btn.warp { min-width: 44px; }
+  .top-actions { gap: 3px; }
+
+  /* 목표 칩 */
+  .objectives {
+    top: 54px; left: 8px; right: 8px; gap: 6px;
+    -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, #000 90%, transparent);
+  }
+  .obj-chip { height: 26px; font-size: 11px; background: rgba(8, 15, 28, 0.92); }
+  .obj-chip b { font-size: 10px; }
+
+  /* 텔레메트리: 기본은 접힌 컴팩트 HUD (고도·속도·마하 한 줄) */
+  .telemetry {
+    top: 86px; left: 8px; right: 8px; width: auto;
+    padding: 7px 10px 8px; border-radius: 14px;
+    background: rgba(8, 15, 28, 0.92);
+    max-height: calc(100% - 86px - 150px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .telemetry .panel-head { margin-bottom: 6px; font-size: 11px; letter-spacing: 0.06em; gap: 6px; }
+  .telemetry .panel-head > span:first-child { margin-right: auto; }
+  .telemetry .panel-head::after { content: none; }
+  .telemetry .mini-badge { font-size: 10.5px; padding: 3px 8px; }
+  .tele-toggle {
+    display: inline-flex; align-items: center; gap: 3px;
+    height: 26px; padding: 0 9px; border-radius: 99px;
+    border: 1px solid rgba(76, 201, 240, 0.45);
+    background: rgba(76, 201, 240, 0.16); color: #c9f1ff;
+    font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .metric-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .metric { padding: 5px 7px 6px; }
+  .metric label { font-size: 10.5px; letter-spacing: 0; }
+  .metric .val, .metric.primary .val { font-size: 15px; }
+
+  .telemetry.collapsed .metric:nth-child(n+4) { display: none; }
+  .telemetry.collapsed .throttle-bar,
+  .telemetry.collapsed .fuel-block,
+  .telemetry.collapsed .orbit-block { display: none; }
+
+  .fuel-block { margin-top: 7px; gap: 4px; }
+  .fuel-row { grid-template-columns: 42px 1fr 78px; font-size: 11px; gap: 6px; }
+  .fuel-row .fval { font-size: 10.5px; }
+  .orbit-block { margin-top: 8px; padding-top: 7px; gap: 4px; }
+  .orbit-block label { font-size: 10px; }
+  .orbit-block .val { font-size: 12.5px; }
+
+  /* 기록 패널: 세로 flex + 스크롤 가능한 이벤트 로그 */
+  .panel.right {
+    top: 54px; left: 8px; right: 8px; width: auto;
+    bottom: auto;
+    max-height: calc(100% - 54px - 152px);
+    display: none;
+    flex-direction: column;
+    padding: 10px 12px 10px;
+    border-radius: 16px;
+    background: rgba(8, 15, 28, 0.95);
+    z-index: 22;
+    overflow: hidden;
+  }
+  .panel.right.open { display: flex; }
+  .panel.right .panel-head {
+    flex: none; flex-wrap: nowrap; white-space: nowrap;
+    margin-bottom: 6px; font-size: 11px; letter-spacing: 0.07em; gap: 6px;
+  }
+  .panel.right .panel-head > span:first-child { margin-right: auto; }
+  .panel.right .legend { flex: none; font-size: 10.5px; }
+  .panel.right .panel-close {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: none; width: 30px; height: 30px; padding: 0;
+    border-radius: 9px; border: 1px solid var(--line);
+    background: rgba(20, 34, 58, 0.85); color: var(--text);
+    font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .graph-wrap { flex: none; height: 148px; }
+  .panel.right .log-head { flex: none; margin-top: 10px; margin-bottom: 0; font-size: 11px; white-space: nowrap; }
+  .event-log {
+    flex: 0 1 auto; min-height: 0; max-height: none;
+    margin-top: 6px; padding-right: 2px; gap: 4px;
+    overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .event-log li {
+    grid-template-columns: 54px 1fr; gap: 8px;
+    padding: 6px 8px; font-size: 12.5px; line-height: 1.4; align-items: start;
+  }
+  .event-log li time { font-size: 11px; padding-top: 1px; }
+  .event-log li span { overflow-wrap: anywhere; }
+  .event-log:empty::before {
+    content: "아직 기록이 없습니다. 점화하면 이벤트가 여기에 순서대로 쌓입니다.";
+    display: block; padding: 14px 8px; font-size: 12px; color: var(--dim); line-height: 1.5;
+  }
+
+  /* 모바일 토스트: 가장 최근 1개만, 하단 도크 위 */
+  #app .toasts { bottom: calc(142px + env(safe-area-inset-bottom, 0px)); }
+  .toast:not(:last-child) { display: none; }
+  .toast { padding: 8px 14px; font-size: 12px; }
+  #app.has-update .toasts { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
+  #eduView.open ~ .toasts { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  #app.has-update #eduView.open ~ .toasts { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .update-banner { bottom: calc(142px + env(safe-area-inset-bottom, 0px)); }
+
+  /* 도크 발사 버튼 보조문구 줄바꿈 방지 */
+  .launch-btn .launch-main { font-size: 15px; }
+  .launch-btn .launch-sub { white-space: nowrap; font-size: 8px; letter-spacing: 0.03em; }
+
+  /* 기체 설계 드로어 하단 버튼 줄바꿈 방지 */
+  .drawer-foot { gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .drawer-foot .btn { flex: none; white-space: nowrap; padding: 0 14px; height: 40px; font-size: 13px; }
+  .draft-summary { min-width: 0; font-size: 10.5px; }
+
+  /* 학습 탭 컨트롤 줄바꿈 정리 */
+  .edu-run-toggle { flex-wrap: wrap; row-gap: 2px; align-items: flex-start; }
+  .edu-run-toggle input { margin-top: 2px; flex: none; }
+  .edu-run-toggle small { flex-basis: 100%; }
+}
+
+@media (max-width: 380px) {
+  .clock { font-size: 12.5px; }
+  .pill-btn { padding: 0 6px; font-size: 11px; }
+  .metric .val, .metric.primary .val { font-size: 14px; }
+  .hub-tab { font-size: 11.5px; padding: 0 9px; }
+}
+</style>
 </head>
 <body>
 <div id="app">
@@ -1734,6 +1916,7 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
     <div class="panel-head">
       <span>비행 텔레메트리</span>
       <button class="mini-badge" id="modeBadge" title="행성 스케일 변경 (설계 패널)">1:10 스케일</button>
+      <button type="button" class="tele-toggle" id="teleToggle" aria-expanded="false" aria-controls="telemetryPanel">펼치기 ▾</button>
     </div>
 
     <div class="metric-grid">
@@ -1794,6 +1977,7 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
         <i class="lg spd"></i>속도
         <i class="lg q"></i>동압
       </span>
+      <button type="button" class="mini-badge panel-close" id="btnPanelClose" aria-label="기록 닫기">✕</button>
     </div>
     <div class="graph-wrap"><canvas id="graph"></canvas></div>
     <div class="log-head">미션 이벤트 <span id="eventCount"></span></div>
@@ -2639,7 +2823,8 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
 
       if (this.onPad) {
         this._padStep(dt, meta);
-        this.t += dt;
+        // 점화 전에는 임무 시계를 흘리지 않는다 (대기 중 T+가 올라가 기록 시각이 뒤섞이는 문제 방지)
+        if (this.lit) this.t += dt;
       } else {
         // 비추력 가속도(G-force) 측정용
         const v = Math.hypot(this.state.vx, this.state.vy);
@@ -3740,9 +3925,35 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
       this.dpr = dpr;
       this.w = w;
       this.h = h;
-      // 모바일 세로 화면: 상단 텔레메트리 패널을 피해 로켓을 화면 아래쪽에 배치
+      // 모바일 세로 화면: 상단 HUD/하단 도크를 제외한 '보이는 캔버스'의 중앙에 로켓을 배치
       this.offX = 0;
-      this.offY = (global.innerWidth <= 780) ? Math.min(h * 0.18, 160) : 0;
+      if (global.innerWidth <= 780) {
+        let top = 0, bot = h;
+        try {
+          const cvTop = c.getBoundingClientRect().top;
+          const tele = document.getElementById('telemetryPanel');
+          const dock = document.getElementById('dock');
+          if (tele) {
+            const r = tele.getBoundingClientRect();
+            if (r.height > 0) top = Math.max(top, r.bottom - cvTop);
+          }
+          if (dock) {
+            const r = dock.getBoundingClientRect();
+            if (r.height > 0) bot = Math.min(bot, r.top - cvTop);
+          }
+        } catch (_) { /* ignore */ }
+        if (bot - top < h * 0.25) { top = 0; bot = h; }
+        // 카메라 중심은 로켓 '바닥'이고 로켓은 화면 높이의 30% 를 위로 차지한다.
+        // 보이는 영역(top~bot) 안에 로켓 전체가 들어오도록 바닥 위치를 정한다.
+        const rocketPx = h * 0.30;
+        let desired = (top + rocketPx + bot) / 2 - h / 2;
+        desired = Math.max(-40, Math.min(h * 0.28, desired));
+        const maxByDock = bot - 18 - h / 2;
+        if (desired > maxByDock) desired = Math.max(-40, maxByDock);
+        this.offY = desired;
+      } else {
+        this.offY = 0;
+      }
       c.width = Math.max(1, Math.round(w * dpr));
       c.height = Math.max(1, Math.round(h * dpr));
     }
@@ -5140,6 +5351,7 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
         throttleSlider: $('throttleSlider'), throttleVal: $('throttleVal'),
         btnAuto: $('btnAuto'), btnMap: $('btnMap'), btnSound: $('btnSound'), btnWarp: $('btnWarp'),
         btnPanel: $('btnPanel'), rightPanel: $('rightPanel'), telemetryPanel: $('telemetryPanel'),
+        btnPanelClose: $('btnPanelClose'), teleToggle: $('teleToggle'),
         toasts: $('toasts'), hint: $('hint'),
         resultModal: $('resultModal'), resultBadge: $('resultBadge'), resultTitle: $('resultTitle'),
         resultDesc: $('resultDesc'), resultStats: $('resultStats'),
@@ -5155,6 +5367,64 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
       this._lastLogKey = '';
       this._toastSeq = 0;
       this._bind();
+      // 모바일: 텔레메트리는 컴팩트 HUD로 접힌 상태로 시작해 로켓/궤적을 가리지 않는다
+      this.syncMobileLayout();
+    }
+
+    /* --------------------------------------------------- 모바일 레이아웃 */
+    _isMobile() { return (global.innerWidth || 1024) <= 780; }
+
+    syncMobileLayout() {
+      const p = this.el.telemetryPanel;
+      if (!p) return;
+      if (this._isMobile()) {
+        if (!p.dataset.mobileInit) {
+          p.dataset.mobileInit = '1';
+          p.classList.add('collapsed');
+        }
+        this._syncTeleLabel();
+      } else {
+        p.classList.remove('collapsed');
+        delete p.dataset.mobileInit;
+      }
+      if (this.app && this.app.renderer && this.app.renderer.resize) this.app.renderer.resize();
+    }
+
+    _syncTeleLabel() {
+      const p = this.el.telemetryPanel;
+      const b = this.el.teleToggle;
+      if (!p || !b) return;
+      const collapsed = p.classList.contains('collapsed');
+      b.textContent = collapsed ? '펼치기 ▾' : '접기 ▴';
+      b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    }
+
+    toggleTelemetry(force) {
+      const p = this.el.telemetryPanel;
+      if (!p || !this._isMobile()) return;
+      const collapsed = force !== undefined ? !!force : !p.classList.contains('collapsed');
+      p.classList.toggle('collapsed', collapsed);
+      this._syncTeleLabel();
+      if (this.app && this.app.renderer && this.app.renderer.resize) this.app.renderer.resize();
+    }
+
+    setPanelOpen(open) {
+      const panel = this.el.rightPanel;
+      if (!panel) return false;
+      const wasOpen = panel.classList.contains('open');
+      panel.classList.toggle('open', !!open);
+      if (this.el.btnPanel) this.el.btnPanel.classList.toggle('active', !!open);
+      if (open) {
+        if (this.el.eventLog) this.el.eventLog.scrollTop = this.el.eventLog.scrollHeight;
+        this.drawGraph(this.app.sim);
+      }
+      return wasOpen;
+    }
+
+    closePanel() {
+      if (!this.el.rightPanel || !this.el.rightPanel.classList.contains('open')) return false;
+      this.setPanelOpen(false);
+      return true;
     }
 
     /* ------------------------------------------------------------ 이벤트 */
@@ -5179,14 +5449,15 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
       click(el.modeBadge, () => A().openBuilder());
       click(el.btnPanel, () => {
         if (!el.rightPanel) return;
-        el.rightPanel.classList.toggle('open');
-        el.btnPanel.classList.toggle('active', el.rightPanel.classList.contains('open'));
+        this.setPanelOpen(!el.rightPanel.classList.contains('open'));
       });
-      // 모바일: 텔레메트리 패널 접기/펼치기
+      click(el.btnPanelClose, () => this.setPanelOpen(false));
+      click(el.teleToggle, () => this.toggleTelemetry());
+      // 모바일: 텔레메트리 헤더를 눌러도 접기/펼치기
       const th = el.telemetryPanel ? el.telemetryPanel.querySelector('.panel-head') : null;
       if (th) th.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
-        if (global.innerWidth <= 780) el.telemetryPanel.classList.toggle('collapsed');
+        this.toggleTelemetry();
       });
 
       // 스로틀 슬라이더
@@ -5247,6 +5518,8 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
     log(text, t, cls) {
       const ol = this.el.eventLog;
       if (!ol) return;
+      // 새 로그가 올 때 사용자가 위쪽을 읽고 있으면 스크롤을 빼앗지 않는다
+      const stick = (ol.scrollHeight - ol.scrollTop - ol.clientHeight) < 28;
       const li = document.createElement('li');
       if (cls) li.className = 'ev-' + cls;
       const time = document.createElement('time');
@@ -5257,7 +5530,7 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
       li.appendChild(sp);
       ol.appendChild(li);
       while (ol.children.length > 60) ol.removeChild(ol.firstChild);
-      ol.scrollTop = ol.scrollHeight;
+      if (stick) ol.scrollTop = ol.scrollHeight;
       this.logCount++;
       if (this.el.eventCount) this.el.eventCount.textContent = this.logCount + '개';
     }
@@ -5445,7 +5718,9 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
         main = '점화';
         sub = 'SPACE';
         cls = 'launch-btn flash';
-        if (t.twr < 1) sub = '추력 부족 (TWR<1)';
+        // 추력 부족 경고는 실제 이륙 TWR 기준 (점화 전에는 현재 추력이 0이라 t.twr로는 판단 불가)
+        const liftTwr = (sim.rocket && isFinite(sim.rocket.liftoffTWR)) ? sim.rocket.liftoffTWR : t.twr;
+        if (liftTwr < 1) sub = '추력 부족 TWR<1';
       } else {
         const cur = t.stages[t.stageIndex];
         const isLast = t.stageIndex >= t.stages.length - 1;
@@ -5497,7 +5772,7 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
       const padL = 8, padR = 8, padT = 18, padB = 14;
       const pw = w - padL - padR, ph = h - padT - padB;
 
-      ctx.font = '600 9.5px system-ui, sans-serif';
+      ctx.font = '600 ' + (w < 440 ? 10.5 : 9.5) + 'px system-ui, sans-serif';
       ctx.textBaseline = 'middle';
 
       if (!s || s.length < 2) {
@@ -6565,6 +6840,7 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
   app.renderer = renderer;
   app.audio = audio;
   app.ui = ui;
+  if (ui.syncMobileLayout) ui.syncMobileLayout();
 
   /* ------------------------------------------------------------- 기체 로드 */
   function attachAutopilot() {
@@ -6749,6 +7025,7 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
     }
     if (e.code === 'Escape') {
       if (ui.builderOpen()) { ui.closeBuilder(); return; }
+      if (ui.closePanel && ui.closePanel()) return;
       if (state.modalOpen) { actions.continueAfterResult(); return; }
       return;
     }
@@ -6782,6 +7059,7 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
   });
 
   window.addEventListener('resize', function () {
+    if (ui.syncMobileLayout) ui.syncMobileLayout();
     renderer.resize();
   });
 
@@ -7684,7 +7962,9 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
       const ux = bx / len, uy = -by / len;           // 화면 좌표계에서 태양 바깥쪽 방향
       ctx.textAlign = ux > 0.35 ? 'left' : (ux < -0.35 ? 'right' : 'center');
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, px + ux * (r + 8), py + uy * (r + 8));
+      // 고스트(점선) 라벨은 실선 라벨과 겹치지 않게 조금 더 바깥에 놓는다
+      const gap = r + (ghost ? 21 : 8);
+      ctx.fillText(label, px + ux * gap, py + uy * gap);
       ctx.textBaseline = 'alphabetic';
     }
     const D = Hoh.DEST[H.dest];
@@ -7872,6 +8152,9 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
         const on = b.getAttribute('data-tab') === tab;
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', on ? 'true' : 'false');
+        if (on && b.scrollIntoView) {
+          try { b.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+        }
       });
     }
     const ev = $('eduView');
@@ -8125,9 +8408,13 @@ button, .hub-tab, .pill-btn, .ctrl-btn, .launch-btn, .q-choice, .dest-pill, .btn
     if (!updateBanner) { applyFn(); return; }
     updateBanner._apply = applyFn;
     updateBanner.hidden = false;
+    var appEl = document.getElementById('app');
+    if (appEl) appEl.classList.add('has-update');
   }
   function hideUpdateBanner() {
     if (updateBanner) updateBanner.hidden = true;
+    var appEl = document.getElementById('app');
+    if (appEl) appEl.classList.remove('has-update');
   }
   if (updateBtn) {
     updateBtn.addEventListener('click', function () {

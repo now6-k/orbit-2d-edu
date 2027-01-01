@@ -1,7 +1,7 @@
 /* ==========================================================================
  * ORBIT-2D EDU · Service Worker
  * --------------------------------------------------------------------------
- *  - 캐시 이름: orbit2d-v1.0.0 (배포할 때마다 VERSION을 올리세요)
+ *  - 캐시 이름: orbit2d-v1.1.0 (배포할 때마다 VERSION을 올리세요)
  *  - HTML(navigate): network-first (3초 타임아웃) → 실패 시 ./index.html 캐시 폴백
  *  - 아이콘·manifest 등 정적 자산: cache-first (없으면 네트워크 → 캐시에 저장)
  *  - 제외: GET 이외 메서드, 교차 출처(로컬 AI 프록시 등), 경로에 /api/ 포함, sw.js 자체
@@ -10,7 +10,7 @@
  * ========================================================================== */
 'use strict';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CACHE_PREFIX = 'orbit2d-';
 const CACHE_NAME = CACHE_PREFIX + 'v' + VERSION;
 const NETWORK_TIMEOUT_MS = 3000;

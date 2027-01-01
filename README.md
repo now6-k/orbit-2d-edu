@@ -22,7 +22,7 @@ GitHub Pages에 올리기 위한 **정적 PWA 파일만** 담았습니다.
 |---|---|
 | `index.html` | 앱 본체 (시뮬레이터 + 교육 허브 + PWA 셸) |
 | `manifest.webmanifest` | PWA 매니페스트 (standalone, 아이콘 192/512/maskable) |
-| `sw.js` | 서비스 워커 — 캐시 `orbit2d-v1.0.0`, HTML network-first(3초) + 캐시 폴백 |
+| `sw.js` | 서비스 워커 — 캐시 `orbit2d-v1.1.0`, HTML network-first(3초) + 캐시 폴백 |
 | `icons/` | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `favicon.ico` |
 | `.nojekyll` | GitHub Pages의 Jekyll 처리 비활성화 |
 
